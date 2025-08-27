@@ -41,11 +41,11 @@ export class SqsPipeStepFunctionStack extends cdk.Stack {
     const definition = sfn.Chain.start(
       new sfn.Pass(this, 'ProcessMessage', {
         parameters: {
-          'messageId.$': '$.messageId',
-          'body.$': '$.body',
-          'attributes.$': '$.attributes',
-          'messageAttributes.$': '$.messageAttributes',
-          'receiptHandle.$': '$.receiptHandle',
+          'messageId.$': '$[0].messageId',
+          'body.$': '$[0].body',
+          'attributes.$': '$[0].attributes',
+          'messageAttributes.$': '$[0].messageAttributes',
+          'receiptHandle.$': '$[0].receiptHandle',
           'timestamp.$': '$$.Execution.StartTime'
         }
       })
