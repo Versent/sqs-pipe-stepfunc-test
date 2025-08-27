@@ -4,9 +4,7 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as sfn from 'aws-cdk-lib/aws-stepfunctions';
 import * as sfnTasks from 'aws-cdk-lib/aws-stepfunctions-tasks';
 import * as iam from 'aws-cdk-lib/aws-iam';
-import * as pipes from '@aws-cdk/aws-pipes-alpha';
-import * as pipesources from '@aws-cdk/aws-pipes-sources-alpha';
-import * as pipetargets from '@aws-cdk/aws-pipes-targets-alpha';
+import * as pipes from 'aws-cdk-lib/aws-pipes';
 
 export class SqsPipeStepFunctionStack extends cdk.Stack {
   public readonly queueUrl: string;
@@ -93,20 +91,22 @@ export class SqsPipeStepFunctionStack extends cdk.Stack {
       }
     });
 
-    const pipeSource = new pipesources.SqsSource(queue, {
-      batchSize: 1,
-      maximumBatchingWindow: cdk.Duration.seconds(0),
-    });
-
-    const pipeTarget = new pipetargets.SfnStateMachine(stateMachine, {
-      invocationType: pipetargets.StateMachineInvocationType.FIRE_AND_FORGET,
-    });
-
-    const pipe = new pipes.Pipe(this, 'SqsToStepFunctionPipe', {
-      pipeName: 'sqs-to-stepfunction-pipe',
-      source: pipeSource,
-      target: pipeTarget,
-      role: pipeRole,
+    const pipe = new pipes.CfnPipe(this, 'SqsToStepFunctionPipe', {
+      name: 'sqs-to-stepfunction-pipe',
+      roleArn: pipeRole.roleArn,
+      source: queue.queueArn,
+      sourceParameters: {
+        sqsQueueParameters: {
+          batchSize: 1,
+          maximumBatchingWindowInSeconds: 0,
+        },
+      },
+      target: stateMachine.stateMachineArn,
+      targetParameters: {
+        stepFunctionStateMachineParameters: {
+          invocationType: 'FIRE_AND_FORGET',
+        },
+      },
     });
 
     new cdk.CfnOutput(this, 'QueueUrl', {
@@ -120,7 +120,7 @@ export class SqsPipeStepFunctionStack extends cdk.Stack {
     });
 
     new cdk.CfnOutput(this, 'PipeArn', {
-      value: pipe.pipeArn,
+      value: pipe.attrArn,
       description: 'ARN of the EventBridge Pipe'
     });
   }
